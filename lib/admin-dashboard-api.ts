@@ -1,10 +1,11 @@
+
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000/api/v1";
 
 function getAdminToken(): string | null {
   if (typeof window === "undefined") return null;
 
-  // Check possible existing token keys used by the admin auth flow.
   const tokenKeys = [
     "admin_access_token",
     "admin_token",
@@ -21,7 +22,6 @@ function getAdminToken(): string | null {
     }
   }
 
-  // Also support token stored inside an admin object.
   const adminKeys = ["admin", "admin_user", "adminUser"];
 
   for (const key of adminKeys) {
@@ -46,8 +46,13 @@ function getAdminToken(): string | null {
   return null;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Reusable Admin API Client                                                  */
+/* -------------------------------------------------------------------------- */
+
 export async function adminDashboardFetch<T>(
   endpoint: string,
+  options: RequestInit = {},
 ): Promise<T> {
   const token = getAdminToken();
 
@@ -55,26 +60,72 @@ export async function adminDashboardFetch<T>(
     throw new Error("Admin authentication token not found.");
   }
 
+  // Preserve custom request headers.
+  const headers = new Headers(options.headers);
+
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("Accept", "application/json");
+
+  // Set JSON content type when sending a JSON body.
+  // Do not override multipart headers for file uploads.
+  if (
+    typeof options.body === "string" &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(`${API_URL}${endpoint}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-    },
+    ...options,
+    method: options.method ?? "GET",
+    headers,
     cache: "no-store",
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new Error("Your admin session is invalid or expired.");
-  }
-
-  if (!response.ok) {
-    const message = await response.text();
-
+  if (response.status === 401) {
     throw new Error(
-      message || `API request failed: ${response.status}`,
+      "Your admin session is invalid or expired."
     );
   }
 
-  return response.json();
+  if (response.status === 403) {
+    throw new Error(
+      "You do not have permission to perform this action."
+    );
+  }
+
+  if (!response.ok) {
+    const rawMessage = await response.text();
+
+    let message =
+      rawMessage || `API request failed: ${response.status}`;
+
+    try {
+      const parsed = JSON.parse(rawMessage);
+
+      if (typeof parsed.detail === "string") {
+        message = parsed.detail;
+      } else if (Array.isArray(parsed.detail)) {
+        message = parsed.detail
+          .map(
+            (item: { msg?: string }) =>
+              item.msg || "Validation error"
+          )
+          .join(", ");
+      } else if (typeof parsed.message === "string") {
+        message = parsed.message;
+      }
+    } catch {
+      // Use the original response text.
+    }
+
+    throw new Error(message);
+  }
+
+  // Handle successful requests that return no content.
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return response.json() as Promise<T>;
 }

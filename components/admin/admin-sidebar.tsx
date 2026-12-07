@@ -16,6 +16,7 @@ import {
     Sparkles,
     Users,
     X,
+    Headset,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -50,6 +51,7 @@ const navigation = [
                 href: "/admin/terms-and-conditions",
                 icon: Bell,
             },
+            { name: "Support", href: "/admin/support", icon: Headset },
         ],
     },
 ];

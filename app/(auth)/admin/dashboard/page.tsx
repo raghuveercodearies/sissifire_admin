@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+
 import {
     Activity,
     ArrowDownRight,
@@ -38,6 +39,7 @@ import {
 import toast from "react-hot-toast";
 
 import { adminDashboardFetch } from "@/lib/admin-dashboard-api";
+import { AdminNotificationBell } from "@/components/admin/admin-notification-bell";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -287,8 +289,8 @@ function PeriodSelector({
                     key={period.value}
                     onClick={() => onChange(period.value)}
                     className={`rounded-lg px-3 py-1.5 text-xs transition-all ${value === period.value
-                            ? "bg-purple-400/15 text-brand-soft"
-                            : "text-muted-foreground hover:text-foreground"
+                        ? "bg-purple-400/15 text-brand-soft"
+                        : "text-muted-foreground hover:text-foreground"
                         }`}
                 >
                     {period.label}
@@ -487,6 +489,9 @@ export default function AdminDashboardPage() {
                                     {refreshing ? "Refreshing..." : "Refresh"}
                                 </span>
                             </button>
+
+                            {/* Admin notification bell */}
+                            <AdminNotificationBell />
 
                             <div className="flex size-9 items-center justify-center rounded-xl border border-purple-400/15 bg-purple-400/10">
                                 <ShieldCheck className="size-4 text-brand-soft" />
@@ -980,10 +985,10 @@ export default function AdminDashboardPage() {
                                                         className="h-full rounded-full bg-purple-400 transition-all"
                                                         style={{
                                                             width: `${dashboard.usage.total_tokens_used
-                                                                    ? (dashboard.usage.total_free_tokens_used /
-                                                                        dashboard.usage.total_tokens_used) *
-                                                                    100
-                                                                    : 0
+                                                                ? (dashboard.usage.total_free_tokens_used /
+                                                                    dashboard.usage.total_tokens_used) *
+                                                                100
+                                                                : 0
                                                                 }%`,
                                                         }}
                                                     />
@@ -1009,10 +1014,10 @@ export default function AdminDashboardPage() {
                                                         className="h-full rounded-full bg-pink-400 transition-all"
                                                         style={{
                                                             width: `${dashboard.usage.total_tokens_used
-                                                                    ? (dashboard.usage.total_paid_tokens_used /
-                                                                        dashboard.usage.total_tokens_used) *
-                                                                    100
-                                                                    : 0
+                                                                ? (dashboard.usage.total_paid_tokens_used /
+                                                                    dashboard.usage.total_tokens_used) *
+                                                                100
+                                                                : 0
                                                                 }%`,
                                                         }}
                                                     />

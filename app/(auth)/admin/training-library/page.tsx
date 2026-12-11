@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import {
+    Users,
     LibraryBig,
     BookOpen,
     ShoppingBag,
@@ -31,6 +32,8 @@ import {
 } from "lucide-react";
 
 import toast from "react-hot-toast";
+
+import AssignUsersDialog from "@/components/admin/training-library/assign-users-dialog";
 
 import ResourceFormDialog from "@/components/admin/training-library/resource-form-dialog";
 
@@ -179,6 +182,8 @@ export default function AdminTrainingLibraryPage() {
     const [typeFilter, setTypeFilter] = useState("");
 
     const [statusFilter, setStatusFilter] = useState("");
+
+    const [assignmentResource, setAssignmentResource] = useState<TrainingResource | null>(null);
 
     const [formOpen, setFormOpen] = useState(false);
 
@@ -445,8 +450,8 @@ export default function AdminTrainingLibraryPage() {
                     >
                         <RefreshCw
                             className={`size-4 ${loading || tableLoading
-                                    ? "animate-spin"
-                                    : ""
+                                ? "animate-spin"
+                                : ""
                                 }`}
                         />
 
@@ -487,7 +492,7 @@ export default function AdminTrainingLibraryPage() {
                     <StatCard
                         title="Published Resources"
                         value={earnings?.published_resources ?? "—"}
-                        description="Available in the user library"
+                        description="Published resources eligible for assignment"
                         icon={BookOpen}
                     />
 
@@ -499,16 +504,16 @@ export default function AdminTrainingLibraryPage() {
                     />
 
                     <StatCard
-                        title="Total Revenue"
+                        title="Gross Revenue"
                         value={
-                            earnings?.total_revenue != null
+                            earnings?.gross_revenue != null
                                 ? formatPrice(
-                                    earnings.total_revenue,
+                                    earnings.gross_revenue,
                                     earnings.currency,
                                 )
                                 : "—"
                         }
-                        description="Recorded training resource revenue"
+                        description="Before refunds and Stripe fees"
                         icon={Wallet}
                     />
                 </div>
@@ -605,7 +610,7 @@ export default function AdminTrainingLibraryPage() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1050px] text-left">
+                        <table className="w-full min-w-[1300px] text-left">
                             <thead className="border-b border-white/[0.07] bg-white/[0.02]">
                                 <tr className="text-[11px] uppercase tracking-wider text-copy-muted">
                                     <th className="px-5 py-4 font-medium">
@@ -633,6 +638,10 @@ export default function AdminTrainingLibraryPage() {
                                     </th>
 
                                     <th className="px-5 py-4 font-medium">
+                                        Assigned Users
+                                    </th>
+                                    <th className="px-5 py-4 font-medium">Revenue</th>
+                                    <th className="px-5 py-4 font-medium">
                                         Created
                                     </th>
 
@@ -650,6 +659,7 @@ export default function AdminTrainingLibraryPage() {
                                             resource.file_type,
                                         );
 
+                                        const sales = earnings?.resources.find(item => item.resource_id === resource.resource_id);
                                         const busy =
                                             actionLoading ===
                                             resource.resource_id;
@@ -732,10 +742,19 @@ export default function AdminTrainingLibraryPage() {
                                                     >
                                                         <ShoppingBag className="size-3.5" />
 
-                                                        {resource.purchase_count ?? "View"}
+                                                        {sales?.total_purchases ?? resource.purchase_count ?? "View"}
                                                     </button>
                                                 </td>
 
+                                                <td className="px-5 py-4">
+                                                    <button type="button" disabled={busy || resource.status === "deleted"} onClick={() => setAssignmentResource(resource)} className="inline-flex items-center gap-2 rounded-lg border border-brand/20 px-3 py-2 text-xs text-brand-soft hover:bg-brand/10 disabled:opacity-40">
+                                                        <Users className="size-4" />
+                                                        {resource.assigned_users_count == null ? "Assign users" : `${resource.assigned_users_count} assigned`}
+                                                    </button>
+                                                </td>
+                                                <td className="px-5 py-4 text-sm text-foreground">
+                                                    {sales ? formatPrice(sales.gross_revenue, sales.currency) : "—"}
+                                                </td>
                                                 <td className="px-5 py-4 text-xs text-copy-soft">
                                                     {formatDate(
                                                         resource.created_at,
@@ -817,7 +836,7 @@ export default function AdminTrainingLibraryPage() {
                                 {tableLoading && (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={10}
                                             className="px-5 py-14 text-center"
                                         >
                                             <div className="flex items-center justify-center gap-2 text-sm text-copy-muted">
@@ -834,7 +853,7 @@ export default function AdminTrainingLibraryPage() {
                                 {!tableLoading && tableError && (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={10}
                                             className="px-5 py-14 text-center"
                                         >
                                             <p className="text-sm text-red-300">
@@ -859,7 +878,7 @@ export default function AdminTrainingLibraryPage() {
                                     resources.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={8}
+                                                colSpan={10}
                                                 className="px-5 py-16 text-center"
                                             >
                                                 <LibraryBig className="mx-auto size-10 text-copy-muted" />
@@ -937,6 +956,15 @@ export default function AdminTrainingLibraryPage() {
                 </div>
             </section>
 
+
+            {assignmentResource && (
+                <AssignUsersDialog
+                    key={assignmentResource.resource_id}
+                    resource={assignmentResource}
+                    onClose={() => setAssignmentResource(null)}
+                    onSuccess={async () => { await refreshData(); }}
+                />
+            )}
 
             {/* Upload / Edit Dialog */}
             {formOpen && (

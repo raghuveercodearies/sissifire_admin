@@ -25,6 +25,37 @@ export interface TrainingResource {
     purchase_count?: number;
     created_at: string;
     updated_at?: string;
+    assigned_users_count?: number;
+}
+
+export interface AssignmentUser {
+    user_id: string;
+    name: string | null;
+    email: string;
+    is_active: boolean;
+}
+
+export interface AssignmentUsersResponse {
+    users: AssignmentUser[];
+    total: number;
+}
+
+export interface ResourceAssignment {
+    user_id: string;
+    name: string | null;
+    email: string;
+    assigned_by: string;
+    assigned_at: string;
+}
+
+export interface ResourceAssignmentsResponse {
+    resource_id: string;
+    assignments: ResourceAssignment[];
+    total: number;
+}
+
+export interface UpdateAssignmentsPayload {
+    user_ids: string[];
 }
 
 export interface ResourceListResponse {
@@ -227,6 +258,55 @@ export async function getResourcePurchases(
         `${BASE_PATH}/resources/${encodeURIComponent(resourceId)}/purchases`,
         {
             headers: getAdminHeaders(),
+        },
+    );
+}
+
+// Search users eligible for training resource assignments.
+export async function getAssignmentUsers(
+    search = "",
+    signal?: AbortSignal,
+) {
+    const query = new URLSearchParams();
+
+    if (search.trim()) {
+        query.set("search", search.trim());
+    }
+
+    return apiRequest<AssignmentUsersResponse>(
+        `${BASE_PATH}/assignment-users?${query.toString()}`,
+        {
+            headers: getAdminHeaders(),
+            signal,
+        },
+    );
+}
+
+
+// Get all existing assignments for a resource.
+export async function getResourceAssignments(
+    resourceId: string,
+) {
+    return apiRequest<ResourceAssignmentsResponse>(
+        `${BASE_PATH}/resources/${encodeURIComponent(resourceId)}/assignments`,
+        {
+            headers: getAdminHeaders(),
+        },
+    );
+}
+
+
+// Replace the resource's assignment list with the selected users.
+export async function updateResourceAssignments(
+    resourceId: string,
+    payload: UpdateAssignmentsPayload,
+) {
+    return apiRequest<ResourceAssignmentsResponse>(
+        `${BASE_PATH}/resources/${encodeURIComponent(resourceId)}/assignments`,
+        {
+            method: "PUT",
+            headers: getAdminHeaders(),
+            body: JSON.stringify(payload),
         },
     );
 }

@@ -17,6 +17,7 @@ import {
     Users,
     X,
     Headset,
+    LibraryBig,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -44,6 +45,11 @@ const navigation = [
                 name: "Training",
                 href: "/admin/training",
                 icon: GraduationCap,
+            },
+            {
+                name: "Training Library",
+                href: "/admin/training-library",
+                icon: LibraryBig,
             },
             { name: "Notifications", href: "/admin/notifications", icon: Bell },
             {
